@@ -1,0 +1,24 @@
+#!/bin/bash
+# RAM Cleaner - Safely drops filesystem caches
+
+# Requires root for /proc/sys/vm/drop_caches
+if [[ $EUID -ne 0 ]]; then
+    exec sudo "$0" "$@"
+fi
+
+# Get memory before
+mem_before=$(free -m | awk '/^Mem:/{print $3}')
+
+echo "RAM before: ${mem_before}MB used"
+echo "Syncing filesystem..."
+sync
+
+echo "Dropping caches..."
+echo 3 > /proc/sys/vm/drop_caches
+
+# Get memory after
+mem_after=$(free -m | awk '/^Mem:/{print $3}')
+freed=$((mem_before - mem_after))
+
+echo "RAM after:  ${mem_after}MB used"
+echo "Freed:      ${freed}MB"
